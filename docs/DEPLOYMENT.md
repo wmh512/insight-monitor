@@ -1,13 +1,13 @@
 # 部署文档（Deployment Runbook）
 
-> 本文档记录 insight-monitor 从零到公网上线的完整过程与踩坑，目标是：**任何人按此文档可复现部署**。
+> 本文档记录 insight-monitor 的部署方式、基础环境与历史踩坑。当前域名与 HTTPS 的正式配置以 [DOMAIN_HTTPS.md](DOMAIN_HTTPS.md) 为准。
 
-## 线上架构（2026-10-24 首版）
+## 线上架构（当前）
 
 ```
 公网用户
   → 腾讯云安全组（只开 22/80/443/3000，3306 不开）
-  → Nginx :80
+  → Nginx :80/:443（HTTP 301 跳转 HTTPS）
       ├── /          → admin 静态站（Vue3 SPA，try_files 回退）
       ├── /api/*     → 反向代理到 localhost:3000
       └── /sdk/*     → demo 页 + SDK 产物静态文件
@@ -22,7 +22,9 @@
 | MySQL | 8.0.45（`dnf install mysql-server`） | systemd 托管，开机自启 |
 | Nginx | 1.29.8 | systemd 托管，开机自启 |
 
-## 首次部署步骤（Runbook）
+## 基础环境与反向代理部署步骤（Runbook）
+
+> 以下配置用于复现基础服务链路。当前生产站点已启用域名与 HTTPS，TLS 证书、跳转和代理头设置见 [DOMAIN_HTTPS.md](DOMAIN_HTTPS.md)。
 
 ### 1. 安全组
 
@@ -137,9 +139,11 @@ pm2 restart insight-api --update-env
 ```
 
 ```bash
-# ③ 验证（不看日志，看功能——curl 打接口看返回字段）
-curl -s "http://localhost:3000/api/errors?projectKey=demo_project_key_001&pageSize=2"
+# ③ 验证服务已启动（未携带管理员会话时返回 401）
+curl -i "http://localhost:3000/api/auth/session"
 ```
+
+错误、统计、性能和审计接口都需要管理员会话，不能再用匿名 curl 直接查询；完整验证应在浏览器登录管理后台完成。
 
 | 改了什么 | 怎么上线 |
 |---|---|
@@ -168,11 +172,11 @@ curl -s "http://localhost:3000/api/errors?projectKey=demo_project_key_001&pageSi
 
 ## 已知取舍（Roadmap）
 
-- **HTTPS/域名**：待域名备案后配 Nginx + 证书。登录密码需要加密传输，正式环境必须使用 HTTPS；Nginx 必须保留 `X-Forwarded-Proto`，HTTPS 下会话 Cookie 自动带 `Secure`。
+- **HTTPS/域名**：已完成域名解析、HTTPS 跳转和证书配置，验收记录见 [DOMAIN_HTTPS.md](DOMAIN_HTTPS.md)。Nginx 必须保留 `X-Forwarded-Proto`，HTTPS 下会话 Cookie 自动带 `Secure`。
 - **管理鉴权**：`/api/auth/login` 校验管理员并签发 HttpOnly 会话 Cookie，查询接口校验会话，`/api/auth/logout` 销毁会话。会话保存在单进程内存中，重启后需重新登录；多实例部署需共享会话存储。SDK 上报 `/api/report` 不经过此鉴权。
 - **API 地址**：admin 开发环境在 `packages/admin/.env` 配置 `VITE_API_BASE_URL=http://localhost:3000`；生产构建留空，使用同源 `/api`。
-- **SDK Demo**：`/sdk/demo/` 加载 `demo/config.js` 与 `/sdk/dist/insight.umd.js`；部署需同时更新 `dist` 和 `demo`，并确认 `reportUrl` 与服务端 `REPORT_TOKEN` 匹配。浏览器中的上报 token 是公开写入凭证，不是管理密码。
-- **上报 token** 为静态单值（写死在 demo 页中可见），生产级应项目级 token + 服务端存储
+- **SDK Demo**：`/sdk/demo/` 加载 `demo/config.js` 与 `/sdk/dist/insight.umd.js`；部署需同时更新 `dist` 和 `demo`，并确认 `reportUrl` 与服务端配置的上报 token 匹配。浏览器中的上报 token 是公开写入凭证，不是管理密码。
+- **上报 token**：支持 `REPORT_TOKEN` 全局 token 和 `REPORT_TOKENS_JSON` 项目级 token 映射；浏览器端 token 只能用于写入对应项目数据，不具备后台查询或管理权限。
 - **请求安全**：默认单次 64 KiB、每批最多 20 条；按项目 + IP 每分钟最多 120 批。`CORS_ORIGINS` 配置允许的后台/SDK 浏览器来源（逗号分隔），无 Origin 的服务端请求不受影响。
 - **限流边界**：当前为单进程内存滑动窗口，重启清零；多实例部署需使用 Redis 等共享存储，不能声称已具备分布式限流。
 
@@ -181,7 +185,7 @@ curl -s "http://localhost:3000/api/errors?projectKey=demo_project_key_001&pageSi
 作品集已按现有 SDK 契约接入独立监控项目，详见 `PORTFOLIO_MONITORING.md`。
 旧虚构演示项目及早期只读演示方案已移除，不再作为部署步骤。
 - `today_errors` 类型已修复（`CAST(... AS UNSIGNED)`，2026-10-25 发版）
-- 无 CI/CD：手动 tar 部署 + restart，量级够用；上 GitHub Actions 是 P2
+- **CI/CD 边界**：已配置 GitHub Actions 执行 lint、类型检查、SDK 构建与测试、服务端测试和后台构建；发布仍采用手动 tar 部署与 PM2 重启，避免把“有 CI”写成已经自动部署。
 
 ---
 

@@ -1,10 +1,10 @@
 # @insight/server
 
-Insight Monitor 的 Koa2 服务端：接收浏览器 SDK 上报，校验请求并将错误、性能和审计数据写入 MySQL；同时向 Vue 3 管理后台提供查询接口。
+Insight Monitor 的 Koa 服务端：接收浏览器 SDK 上报，校验请求并将错误、性能和审计数据写入 MySQL；同时向 Vue 3 管理后台提供查询接口。
 
 ## 实际技术栈
 
-- Node.js + Koa2
+- Node.js + Koa 3
 - MySQL 8
 - HttpOnly 会话 Cookie 管理后台认证
 - Server酱微信异常通知

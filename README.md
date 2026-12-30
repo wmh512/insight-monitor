@@ -1,6 +1,6 @@
 # Insight Monitor · 前端错误与性能监控平台
 
-> 面向个人站点和小型 Web 项目的轻量前端监控实践项目：浏览器 SDK 采集错误与性能指标，Koa2 服务端接收和查询数据，Vue 3 管理后台展示结果，并支持 Server酱微信异常通知。
+> 面向个人站点和小型 Web 项目的轻量前端监控实践项目：浏览器 SDK 采集错误与性能指标，Koa 服务端接收和查询数据，Vue 3 管理后台展示结果，并支持 Server酱微信异常通知。
 
 这是一个用于学习前端监控原理的个人项目，不替代 Sentry 等成熟产品的完整能力。
 
@@ -13,20 +13,18 @@
 
 ## 项目截图
 
-![错误列表](docs/images/error-list.png)
-
-![概览统计](docs/images/overview.png)
+![登录页](docs/images/login.png)
 
 ![SDK Demo](docs/images/sdk-demo.png)
 
-> 截图来自项目后台和 SDK Demo，页面数据为测试数据；管理后台的查看权限仅限授权管理员。
+> 这里只展示无需登录的登录页和 SDK Demo；错误列表、性能看板与审计页面需管理员授权访问，因此不在公开 README 中展示内部数据。
 
 ## 这是什么
 
 Insight Monitor 由三部分组成：
 
 1. **insight-sdk**：TypeScript 编写、构建为浏览器可运行 JavaScript 的零运行时依赖 SDK，采集 JS 运行时异常、Promise 未处理拒绝、资源加载失败与 FP / FCP / LCP 性能指标。
-2. **server**：Node.js + Koa2 服务端，负责上报接收、参数校验、项目鉴权、CORS 白名单、请求限流、MySQL 入库和查询。
+2. **server**：Node.js + Koa 服务端，负责上报接收、参数校验、项目鉴权、CORS 白名单、请求限流、MySQL 入库和查询。
 3. **admin**：Vue 3 + TypeScript + Element Plus + ECharts 管理后台，提供错误列表、错误详情、概览统计、性能看板和操作审计。
 
 异常通知通过 Server酱发送到微信；未配置 `SCT_SENDKEY` 时通知会静默关闭，不影响上报主链路。
@@ -49,7 +47,7 @@ Insight Monitor 由三部分组成：
 | 层 | 技术 |
 |---|---|
 | SDK | TypeScript、Vite，零运行时依赖，构建为浏览器 JavaScript |
-| 服务端 | Node.js、Koa2、MySQL 8 |
+| 服务端 | Node.js、Koa 3、MySQL 8 |
 | 管理后台 | Vue 3、TypeScript、Element Plus、ECharts |
 | 部署 | Nginx、PM2 |
 | 通知 | Server酱微信推送 |
@@ -59,9 +57,9 @@ Insight Monitor 由三部分组成：
 ![架构图](docs/images/architecture.png)
 
 ```text
-业务网页 -> 浏览器 SDK -> Koa2 服务端 -> MySQL
-Vue 3 管理后台 -> Koa2 服务端
-Koa2 服务端 -> Server酱 -> 微信
+业务网页 -> 浏览器 SDK -> Koa 服务端 -> MySQL
+Vue 3 管理后台 -> Koa 服务端
+Koa 服务端 -> Server酱 -> 微信
 ```
 
 错误上报的基本链路是：浏览器 SDK 捕获错误或性能指标 → 进入上报队列 → 批量发送到 `/api/report` → 服务端校验 token、字段、请求体大小和来源 → 写入 MySQL → 管理后台按项目查询展示 → Server酱按通知策略推送微信。
