@@ -125,7 +125,7 @@ chmod -R o+rX /opt/insight                     # 权限修复，见坑 2
 ```bash
 # ① 本地打包（结构原样保留）
 tar -czf deploy-src.tgz -C packages/server/src .
-scp deploy-src.tgz root@114.132.238.83:/opt/insight/
+scp deploy-src.tgz root@<SERVER_IP>:/opt/insight/
 ```
 
 ```bash
@@ -179,7 +179,7 @@ curl -s "http://localhost:3000/api/errors?projectKey=demo_project_key_001&pageSi
 ## 个人作品集接入
 
 作品集已按现有 SDK 契约接入独立监控项目，详见 `PORTFOLIO_MONITORING.md`。
-旧虚构演示项目及 viewer 方案已移除，不再作为部署步骤。
+旧虚构演示项目及早期只读演示方案已移除，不再作为部署步骤。
 - `today_errors` 类型已修复（`CAST(... AS UNSIGNED)`，2026-10-25 发版）
 - 无 CI/CD：手动 tar 部署 + restart，量级够用；上 GitHub Actions 是 P2
 

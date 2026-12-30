@@ -12,7 +12,7 @@ let started = false
 let flushed = false
 
 /** 最新指标：LCP 会多次触发，始终保留最后一次 */
-let latest: PerfMetrics = { FP: 0, FCP: 0, LCP: 0 }
+const latest: PerfMetrics = { FP: 0, FCP: 0, LCP: 0 }
 
 /**
  * 启动性能采集（幂等）
