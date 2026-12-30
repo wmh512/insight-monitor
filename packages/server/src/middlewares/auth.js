@@ -38,7 +38,7 @@ export async function reportAuth(ctx, next) {
   }
 
   const projectId = Array.isArray(parsed.data) ? parsed.data[0]?.projectId : ''
-  let projectTokens = {}
+  let projectTokens
   try {
     const parsedTokens = JSON.parse(config.reportTokens || '{}')
     if (!parsedTokens || typeof parsedTokens !== 'object' || Array.isArray(parsedTokens)) throw new Error('Invalid token map')

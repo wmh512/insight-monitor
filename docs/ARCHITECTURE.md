@@ -1,87 +1,104 @@
 # 架构设计 · Insight Monitor
 
-> 版本 v0.1 ｜ 2026-10-18 ｜ 配图待 W1 用 draw.io 绘制后导出至 docs/images/
+> 更新日期：2026-12-31
+> 本文档描述当前主分支实际实现，不包含早期规划中未实施的能力。
 
-## 1. 系统全景
+## 1. 系统总览
 
+![架构图](images/architecture.png)
+
+```text
+业务网页 -> 浏览器 SDK -> Koa 服务端 -> MySQL
+Vue 3 管理后台 -> Koa 服务端
+Koa 服务端 -> Server酱 -> 微信
 ```
-┌──────────────────────────────────────────────────────────────┐
-│                        浏览器（被测页面）                      │
-│  ┌─────────────┐   ┌──────────────────┐   ┌───────────────┐  │
-│  │ 业务代码     │ → │  insight-sdk     │ → │ 上报队列       │  │
-│  │ (Vue/原生)   │   │ 错误/性能采集     │   │ 批量+sendBeacon│  │
-│  └─────────────┘   └──────────────────┘   └───────┬───────┘  │
-└──────────────────────────────────────────────────┼──────────┘
-                                                   │ HTTPS POST
-┌──────────────────────────────────────────────────▼──────────┐
-│                      服务端（Koa2）                          │
-│  路由/参数校验 → Service → MySQL（明细）/ Redis（计数）        │
-│  SourceMap 解析（P1） · JWT 鉴权（后台接口）                   │
-└──────────────────────────────────────────────────┬──────────┘
-                                                   │
-┌──────────────────────────────────────────────────▼──────────┐
-│                   管理后台（Vue3 + TS）                       │
-│   登录 · 项目 · 错误聚合列表 · 错误详情 · 性能看板              │
-└─────────────────────────────────────────────────────────────┘
-```
+
+系统由三个运行部分组成：
+
+- **浏览器 SDK**：运行在被监控网页中，采集错误和性能数据，批量上报到服务端。
+- **Koa 服务端**：基于仓库依赖 Koa 3，接收上报、校验请求、写入 MySQL，并向管理后台提供查询接口。
+- **Vue 3 管理后台**：管理员登录后按项目查看错误、性能和操作审计数据。
 
 ## 2. 模块职责
 
-### 2.1 SDK（packages/sdk）
-
-| 模块 | 职责 | 状态 |
-|---|---|---|
-| src/index.ts | 入口 init()，模块串联 | ✅ 已完成 |
-| src/types.ts | 数据协议（契约） | ✅ 已定稿 |
-| core/error.ts | 三类错误捕获 + 指纹 | ✅ 已完成 |
-| core/performance.ts | FP/FCP/LCP 采集 | ✅ 已完成 |
-| core/blank.ts | 白屏检测 | P2 |
-| report/queue.ts | 上报队列（批量/失败重发/采样率） | ✅ 已完成 |
-| report/transport.ts | sendBeacon / fetch 传输 | ✅ 已完成 |
-| utils/hash.ts | cyrb53 指纹 | ✅ 已完成 |
-| utils/device.ts | UA/屏幕/环境 | ✅ 已完成 |
-| utils/uuid.ts | visitorId | ✅ 已完成 |
-| utils/safe.ts | guard 保护 + debugLog | ✅ 已完成 |
-
-### 2.2 服务端（packages/server）— W4 开工
+### 2.1 SDK（`packages/sdk`）
 
 | 模块 | 职责 |
 |---|---|
-| routes / controllers | HTTP 层，参数校验 |
-| services | 上报入库、聚合查询、SourceMap 还原 |
-| db | mysql2 连接池、Redis |
-| middlewares | 错误统一处理、JWT、请求日志 |
+| `src/index.ts` | SDK 初始化与模块串联 |
+| `src/core/error.ts` | JS 运行时错误、Promise 未处理拒绝、资源加载失败采集 |
+| `src/core/performance.ts` | FP、FCP、LCP 性能指标采集 |
+| `src/report/queue.ts` | 上报队列、批量发送、失败暂存与补发 |
+| `src/report/transport.ts` | 浏览器上报传输 |
+| `src/utils/*` | 设备信息、UUID、指纹和安全工具 |
 
-### 2.3 后台（packages/admin）— W6 开工
+SDK 用 TypeScript 编写，构建产物为浏览器可运行的 JavaScript，不依赖运行时框架。
+
+### 2.2 服务端（`packages/server`）
 
 | 模块 | 职责 |
 |---|---|
-| 登录/项目 | JWT 登录态、项目切换 |
-| 错误模块 | 聚合列表（虚拟列表）、详情、堆栈展示 |
-| 性能模块 | ECharts 趋势、分布 |
-| 基建 | axios 封装、路由权限、构建优化 |
+| `routes` / `controllers` | HTTP 路由、参数解析和响应 |
+| `middlewares` | 会话认证、CORS、限流、请求体保护 |
+| `utils/validateReport.js` | 上报数据字段校验 |
+| `utils/notifier.js` | Server酱微信通知 |
+| `db/pool.js` | MySQL 连接池 |
+| `services/auditService.js` | 管理操作审计 |
+| `jobs/auditRetention.js` | 审计日志定期清理 |
 
-## 3. 关键数据流
+服务端当前使用单进程内存会话和单进程内存滑动窗口限流。服务重启后会话失效、限流计数清零。
 
-### 3.1 错误上报链路（W1 补时序图）
+### 2.3 管理后台（`packages/admin`）
 
-1. 错误发生 → error.ts 捕获 → 组装 ReportData（含 fingerprint）
-2. queue.add() 入队 → 达到 maxQueueSize 或 flushInterval 触发 flush
-3. transport 优先 sendBeacon 批量发送 → 失败降级 fetch → 仍失败写 localStorage
-4. 下次 init 时读取 localStorage 补发
-5. 服务端校验 → 批量 insert → 后台按 fingerprint 聚合展示
+| 模块 | 职责 |
+|---|---|
+| `views/LoginView.vue` | 管理员登录 |
+| `views/ErrorList.vue` | 错误列表 |
+| `views/ErrorDetail.vue` | 错误详情 |
+| `views/Stats.vue` | 概览统计 |
+| `views/PerfDashboard.vue` | FP / FCP / LCP 性能看板 |
+| `views/AuditLogs.vue` | 操作审计查询 |
+| `stores/session.ts` | 当前登录状态 |
+| `stores/project.ts` | 项目切换 |
 
-### 3.2 错误聚合链路（W5 补）
+管理后台使用 HttpOnly 会话 Cookie，不使用 JWT，也不在浏览器中保存管理员密码。
 
-GROUP BY fingerprint → 列表展示 count/last_seen → 点击按 fingerprint 查最近明细
+## 3. 数据流
 
-## 4. 技术选型与理由
+### 3.1 错误与性能上报
 
-| 决策 | 选择 | 理由 |
-|---|---|---|
-| SDK 语言 | 原生 TS 零依赖 | 体积可控（<8KB）、可审计 |
-| 打包 | Vite lib 模式 | 与现代工具链一致 |
-| 上报 | sendBeacon 优先 | 页面卸载时可靠投递 |
-| 去重 | cyrb53 指纹 | 零依赖、速度足够 |
-| 服务端 | Koa2 | 轻量、中间件机制清晰 |
-| 后台 | Vue3 + TS | 与前端主流技术栈一致 |
+1. 业务网页加载 SDK 并调用 `InsightSDK.init()`。
+2. SDK 捕获错误或性能指标，组装上报数据并进入队列。
+3. 达到批量条件后发送到 `POST /api/report`。
+4. 服务端校验上报 token、字段类型、请求体大小、CORS 来源和频率限制。
+5. 数据写入 MySQL；失败请求不会影响业务页面。
+6. Server酱根据 issue 状态和冷却策略发送微信通知。
+
+### 3.2 管理后台查询
+
+1. 管理员通过登录页提交账号和密码。
+2. 服务端校验成功后写入 HttpOnly 会话 Cookie。
+3. 管理后台携带会话请求错误、性能和审计接口。
+4. 服务端按 `projectKey` 过滤数据并返回结果。
+
+## 4. 数据模型
+
+当前数据库表：
+
+- `project`：项目基础信息与项目标识；
+- `error_report`：错误明细；
+- `issue`：错误指纹的生命周期状态、出现次数和通知计数；
+- `perf_report`：FP / FCP / LCP 性能明细；
+- `audit_logs`：登录、退出和操作审计记录。
+
+建表脚本见 `docs/schema.sql`；已有数据库的升级脚本见 `docs/migrate-issue.sql` 和 `packages/server/scripts/migrate-audit-logs.sql`。
+
+## 5. 安全与运行边界
+
+- 上报接口使用 token 校验；管理后台使用独立管理员账号和 HttpOnly 会话 Cookie。
+- CORS 使用白名单配置，不依赖浏览器端隐藏按钮做权限控制。
+- 上报请求有 64 KiB / 20 条限制，并按项目和 IP 做单进程限流。
+- 审计日志不记录密码、Cookie、Session ID 或上报 token。
+- 当前版本不使用 Redis、JWT 或 SourceMap 还原。
+- 当前版本不提供公开只读演示账号，也不宣称完整多租户隔离。
+- 当前版本面向个人站点和单管理员使用，不提供商业级 SLA。

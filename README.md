@@ -1,89 +1,175 @@
-# Insight Monitor · 前端监控与性能分析平台
+# Insight Monitor · 前端错误与性能监控平台
 
-> 轻量、私有部署的前端错误监控与性能分析平台（自研学习版 Sentry）
+> 面向个人站点和小型 Web 项目的轻量前端监控实践项目：浏览器 SDK 采集错误与性能指标，Koa 服务端接收和查询数据，Vue 3 管理后台展示结果，并支持 Server酱微信异常通知。
 
-| 项目信息 | |
-|---|---|
-| 开工日期 | 2026-10-18 |
-| 计划完工 | 2027-01-17 |
-| 作者 | 王铭赫（wmh512） |
-| 用途 | 个人项目监控 + 前端工程全链路实践 |
+这是一个用于学习前端监控原理的个人项目，不替代 Sentry 等成熟产品的完整能力。
+
+## 在线入口
+
+- SDK Demo（公开，无需登录）：https://wmh512zzj622.cn/sdk/demo/
+- 管理后台（需管理员授权访问）：https://wmh512zzj622.cn/login
+- 作品集接入展示：https://work.wmh512zzj622.cn/
+- 源码仓库：https://github.com/wmh512/insight-monitor
+
+## 项目截图
+
+![登录页](docs/images/login.png)
+
+![SDK Demo](docs/images/sdk-demo.png)
+
+> 这里只展示无需登录的登录页和 SDK Demo；错误列表、性能看板与审计页面需管理员授权访问，因此不在公开 README 中展示内部数据。
 
 ## 这是什么
 
-一个从零自研的前端监控平台，由三部分组成：
+Insight Monitor 由三部分组成：
 
-1. **insight-sdk**：零依赖 TypeScript SDK，采集 JS / Promise / 资源三类错误与 FP / FCP / LCP 性能指标，支持批量上报、失败重发
-2. **server**：Node.js（Koa2）服务端，负责上报接收、数据聚合、SourceMap 还原
+1. **insight-sdk**：TypeScript 编写、构建为浏览器可运行 JavaScript 的零运行时依赖 SDK，采集 JS 运行时异常、Promise 未处理拒绝、资源加载失败与 FP / FCP / LCP 性能指标。
+2. **server**：Node.js + Koa 服务端，负责上报接收、参数校验、项目鉴权、CORS 白名单、请求限流、MySQL 入库和查询。
+3. **admin**：Vue 3 + TypeScript + Element Plus + ECharts 管理后台，提供错误列表、错误详情、概览统计、性能看板和操作审计。
 
-服务端对单次上报限制 64 KiB / 20 条，校验项目与错误/性能字段，并按项目和 IP 限流。
-跨域浏览器来源通过 `CORS_ORIGINS` 白名单配置；CORS 不替代上报 token。
-3. **admin**：Vue3 + TypeScript 管理后台，提供错误列表 / 详情、性能看板
+异常通知通过 Server酱发送到微信；未配置 `SCT_SENDKEY` 时通知会静默关闭，不影响上报主链路。
 
-管理后台使用页面登录表单与 HttpOnly 会话 Cookie，提供错误密码提示、会话保持与退出登录。
-按 `packages/server/.env.example` 配置独立管理员账号；管理密码不进入 admin 或 SDK 构建产物。
-正式部署必须同时启用 HTTPS。
+## 当前实现
 
-个人作品集已通过现有 SDK 接入独立监控项目，错误与性能数据按项目隔离。
-接入与部署记录见 `docs/PORTFOLIO_MONITORING.md`。
+- 采集 JS 运行时异常、Promise 未处理拒绝和资源加载失败；
+- 采集 FP、FCP、LCP 性能指标；
+- 相似错误归并、批量上报和失败暂存重发；
+- 上报接口 token 校验，单次限制 64 KiB / 20 条；
+- CORS 来源白名单、按项目和 IP 的单进程内存限流；
+- 按项目查询错误列表、错误详情、概览统计和性能数据；
+- 错误 issue 状态流转：标记已解决、重新打开和复发提醒；
+- 管理后台登录、退出、会话保持和操作审计；
+- Server酱微信通知，同一指纹 24 小时冷却；
+- Nginx + PM2 + MySQL 部署，HTTPS 已启用。
 
-## 仓库结构
+## 技术栈
 
+| 层 | 技术 |
+|---|---|
+| SDK | TypeScript、Vite，零运行时依赖，构建为浏览器 JavaScript |
+| 服务端 | Node.js、Koa 3、MySQL 8 |
+| 管理后台 | Vue 3、TypeScript、Element Plus、ECharts |
+| 部署 | Nginx、PM2 |
+| 通知 | Server酱微信推送 |
+
+## 架构与数据流
+
+![架构图](docs/images/architecture.png)
+
+```text
+业务网页 -> 浏览器 SDK -> Koa 服务端 -> MySQL
+Vue 3 管理后台 -> Koa 服务端
+Koa 服务端 -> Server酱 -> 微信
 ```
-insight-monitor/
-├── packages/
-│   ├── sdk/          # 监控 SDK（原生 TS，零运行时依赖）
-│   ├── server/       # Koa2 服务端（W4 开工）
-│   └── admin/        # Vue3 管理后台（W6 开工）
-├── docs/             # 项目文档（PRD / 架构 / 数据库 / 基准 / 问题日志）
-├── eslint.config.mjs
-├── .prettierrc.json
-└── pnpm-workspace.yaml
+
+错误上报的基本链路是：浏览器 SDK 捕获错误或性能指标 → 进入上报队列 → 批量发送到 `/api/report` → 服务端校验 token、字段、请求体大小和来源 → 写入 MySQL → 管理后台按项目查询展示 → Server酱按通知策略推送微信。
+
+## 本地运行
+
+### 环境要求
+
+- Node.js 20.19+ 或 22.12+（当前开发环境使用 Node.js 24.19 验证）
+- pnpm 12.14.0（使用仓库内的 `pnpm-lock.yaml`）
+- MySQL 8
+
+### 安装依赖
+
+```bash
+pnpm install
 ```
 
-## 里程碑
+### 初始化数据库
 
-- [x] **Phase 0 立项**：架构文档、数据协议、表结构、工程规范（2026-10-18）
-- [ ] Phase 1 SDK 核心：错误捕获 / 性能采集 / 上报队列（W1-W3）
-- [ ] Phase 2 服务端：Koa2 + MySQL + 聚合查询 + JWT（W4-W5）
-- [ ] Phase 3 管理后台：Vue3 + TS + ECharts（W6-W8）
-- [ ] Phase 4 真实数据与线上部署（W9-W10）
-- [ ] Phase 5 项目沉淀与分享（W11-W12）
+新建数据库时执行：
+
+```bash
+mysql -u root -p < docs/schema.sql
+mysql -u root -p insight_monitor < packages/server/scripts/migrate-audit-logs.sql
+```
+
+如果数据库已经存在，按需执行 `docs/migrate-issue.sql` 和 `packages/server/scripts/migrate-audit-logs.sql`。
+
+### 配置服务端
+
+复制环境变量模板并填写本地配置：
+
+```bash
+cd packages/server
+cp .env.example .env
+```
+
+至少需要配置 `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`DB_NAME`、`REPORT_TOKEN`、`ADMIN_USERNAME` 和 `ADMIN_PASSWORD`。`SCT_SENDKEY` 是可选的通知配置，本地调试可以留空。
+
+启动服务端：
+
+```bash
+pnpm --filter @insight/server dev
+```
+
+默认端口为 `3000`，上报接口为 `POST /api/report`。
+
+### 运行 SDK Demo
+
+```bash
+pnpm sdk:build
+```
+
+将 `packages/sdk` 作为静态目录提供服务，打开 `/demo/`。Demo 的上报配置位于 `packages/sdk/demo/config.js`。
+
+### 启动管理后台
+
+```bash
+pnpm --filter @insight/admin dev
+```
+
+本地开发时，将 `packages/admin/.env` 中的 `VITE_API_BASE_URL` 指向服务端地址，例如 `http://localhost:3000`。生产构建默认使用同源 `/api`。
+
+## 测试与构建
+
+测试构成：
+
+- SDK：48 项测试
+- 服务端：14 项测试
+- 合计：62 项自动化测试
+
+常用命令：
+
+```bash
+pnpm lint
+pnpm sdk:typecheck
+pnpm sdk:build
+pnpm sdk:test
+pnpm --filter @insight/server test
+pnpm --filter @insight/admin build
+```
+
+服务端测试使用 mock 数据库，不依赖真实 MySQL，也不会连接线上数据库。GitHub Actions 使用 Linux 环境执行 CI；本轮本地验证记录见 [docs/VERIFICATION.md](docs/VERIFICATION.md)，最终测试状态以 Actions 的实际运行记录为准。
+
+## 项目边界
+
+- 面向个人站点和单管理员使用，不提供商业级 SLA 或企业级运维承诺；
+- 管理后台使用 HttpOnly 会话 Cookie，不使用 JWT；
+- 不使用 Redis；
+- 不包含 SourceMap 还原；
+- 不提供公开的只读演示账号；
+- 项目 ID 用于区分项目数据，不宣传为完整多租户权限隔离；
+- 会话和限流均为单进程内存实现，服务重启后会失效；
+- SDK 只面向普通网页，不采集微信小程序数据；
+- 当前性能数据样本有限，不据此宣称大规模性能结论。
 
 ## 文档索引
 
-| 文档 | 内容 |
-|---|---|
-| [docs/PRD.md](docs/PRD.md) | 需求文档：功能清单、非功能指标、验收标准 |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 架构设计与模块职责 |
-| [docs/schema.sql](docs/schema.sql) | 数据库表结构 |
-| [docs/BENCHMARK.md](docs/BENCHMARK.md) | 性能基准记录（项目数据的唯一来源） |
-| [docs/问题日志.md](docs/问题日志.md) | 问题排查记录（经验复盘的来源） |
-| [docs/TASKS.md](docs/TASKS.md) | 待办清单：上线安全、面试官只读演示与验收标准 |
+- [架构说明](docs/ARCHITECTURE.md)
+- [使用说明](docs/使用说明.md)
+- [部署说明](docs/DEPLOYMENT.md)
+- [域名与 HTTPS](docs/DOMAIN_HTTPS.md)
+- [管理审计](docs/ADMIN_AUDIT.md)
+- [作品集接入记录](docs/PORTFOLIO_MONITORING.md)
+- [性能基准记录](docs/BENCHMARK.md)
+- [本地验证记录](docs/VERIFICATION.md)
+- [早期 PRD（历史规划）](docs/archive/PRD-initial.md)
+- [早期 TASKS（历史规划）](docs/archive/TASKS-initial.md)
 
-## Git 提交规范
+## License
 
-Conventional Commits：`feat` / `fix` / `perf` / `docs` / `refactor` / `test` / `chore`
-
-示例：`feat(sdk): 支持 Promise 未处理拒绝捕获`
-
-## 常用命令
-
-```bash
-pnpm install          # 安装依赖
-pnpm sdk:dev          # SDK 监听模式构建
-pnpm sdk:build        # SDK 生产构建
-pnpm sdk:test         # SDK 单元测试
-pnpm --filter @insight/server test  # 服务端鉴权与请求安全测试
-pnpm lint             # ESLint 检查
-pnpm format           # Prettier 格式化
-```
-
-### SDK Demo 与接入契约
-
-1. 执行 `pnpm sdk:build`，生成 `packages/sdk/dist/insight.umd.js`。
-2. 按 `packages/sdk/demo/config.js` 配置 `projectId`、`reportUrl`、`token`。
-3. 部署目录保持为 `/sdk/demo/` 与 `/sdk/dist/`，打开 `/sdk/demo/`。
-
-原生 script 接入使用 `InsightSDK.init({ projectId, reportUrl, token })`。
-SDK 自动采集 JS / Promise / 资源错误与 FP / FCP / LCP；没有 `trackPageView()` 或 `track()` API。
+MIT

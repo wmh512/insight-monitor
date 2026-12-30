@@ -5,7 +5,7 @@
   "description": "轻量级前端监控与性能分析平台（自研学习版 Sentry）",
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "sdk:dev": "pnpm --filter @insight/sdk dev",
@@ -20,7 +20,7 @@
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "prettier": "^3.9.10",
-    "typescript": "^7.0.2",
+    "typescript": "~6.0.3",
     "typescript-eslint": "^8.71.2"
   }
 }
