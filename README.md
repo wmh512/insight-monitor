@@ -70,8 +70,8 @@ Koa2 服务端 -> Server酱 -> 微信
 
 ### 环境要求
 
-- Node.js 20+（当前开发环境使用 Node.js 24.19 验证）
-- pnpm（使用仓库内的 `pnpm-lock.yaml`）
+- Node.js 20.19+ 或 22.12+（当前开发环境使用 Node.js 24.19 验证）
+- pnpm 12.14.0（使用仓库内的 `pnpm-lock.yaml`）
 - MySQL 8
 
 ### 安装依赖
