@@ -62,11 +62,11 @@ async function switchAccount() {
       </template>
       <template v-else>
       <el-form label-position="top" @submit.prevent="submit">
-        <el-form-item label="管理员账号">
-          <el-input v-model="form.username" autocomplete="username" placeholder="请输入管理员账号" size="large" autofocus />
+        <el-form-item label="登录账号">
+          <el-input v-model="form.username" autocomplete="username" placeholder="请输入登录账号" size="large" autofocus />
         </el-form-item>
-        <el-form-item label="管理员密码">
-          <el-input v-model="form.password" type="password" autocomplete="current-password" placeholder="请输入管理员密码" size="large" show-password @keyup.enter="submit" />
+        <el-form-item label="登录密码">
+          <el-input v-model="form.password" type="password" autocomplete="current-password" placeholder="请输入登录密码" size="large" show-password @keyup.enter="submit" />
         </el-form-item>
         <el-button type="primary" size="large" native-type="submit" :loading="submitting" :disabled="!form.username.trim() || !form.password">
           {{ submitting ? '正在验证…' : '登录' }}

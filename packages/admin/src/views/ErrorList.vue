@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { notifyError } from '../utils/error'
 import { selectedProject } from '../stores/project'
+import { currentUser } from '../stores/session'
 
 const list = ref<ErrorListItem[]>([])
 const total = ref(0)
@@ -57,7 +58,7 @@ async function toggleStatus(row: ErrorListItem) {
     ElMessage.success(next === 'resolved' ? '已标记为已解决' : '已重新打开')
     await load()
   } catch (error) {
-    notifyError(error, '状态更新失败，请重试')
+    notifyError(error, currentUser.value?.role === 'viewer' ? '只读演示账号不能修改状态，管理员账号可执行该操作' : '状态更新失败，请重试')
   } finally {
     updatingFingerprint.value = ''
   }
