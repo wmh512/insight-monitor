@@ -50,7 +50,15 @@ function cookie(ctx, value, maxAge) {
 function activeAccount(username, password) {
   const adminValid = config.admin.username && config.admin.password &&
     safeEqual(username, config.admin.username) && safeEqual(password, config.admin.password)
-  return adminValid ? { username, role: 'admin', projectKey: null, expiresAt: 0 } : null
+  if (adminValid) return { username, role: 'admin', projectKeys: null, expiresAt: 0 }
+
+  const viewer = config.viewer
+  const viewerValid = viewer.username && viewer.password && viewer.projectKeys.length > 0 &&
+    viewer.expiresAt > Date.now() &&
+    safeEqual(username, viewer.username) && safeEqual(password, viewer.password)
+  return viewerValid
+    ? { username, role: 'viewer', projectKeys: viewer.projectKeys, expiresAt: viewer.expiresAt }
+    : null
 }
 
 export function createSessionAuth({ now = () => Date.now() } = {}) {
@@ -64,10 +72,11 @@ export function createSessionAuth({ now = () => Date.now() } = {}) {
       ctx.body = { code: 401, message: '登录已失效，请重新登录' }
       return
     }
-    session.expiresAt = now() + SESSION_TTL_SECONDS * 1000
+    // viewer 的过期时间由独立凭证决定，不能因为滑动续期而越过截止时间。
+    session.expiresAt = Math.min(now() + SESSION_TTL_SECONDS * 1000, session.accountExpiresAt || Infinity)
     ctx.state.adminUsername = session.username
     ctx.state.role = session.role
-    ctx.state.projectKey = session.projectKey
+    ctx.state.projectKeys = session.projectKeys
     await next()
   }
 }
@@ -75,13 +84,18 @@ export function createSessionAuth({ now = () => Date.now() } = {}) {
 export function requireAdmin(ctx, next) {
   if (ctx.state.role !== 'admin') {
     ctx.status = 403
-    ctx.body = { code: 403, message: '只读演示账号不能修改数据' }
+    ctx.body = { code: 403, message: '只读演示账号不能修改数据，管理员账号可执行该操作' }
     return
   }
   return next()
 }
 
 export function requireProjectAccess(ctx, next) {
+  if (ctx.state.role === 'viewer' && !ctx.state.projectKeys?.includes(ctx.query.projectKey)) {
+    ctx.status = 403
+    ctx.body = { code: 403, message: '只读演示账号无权访问该项目' }
+    return
+  }
   return next()
 }
 
@@ -125,13 +139,13 @@ export async function login(ctx) {
   sessions.set(token, {
     username,
     role: account.role,
-    projectKey: account.projectKey,
+    projectKeys: account.projectKeys,
     accountExpiresAt: account.expiresAt,
     expiresAt: Math.min(Date.now() + SESSION_TTL_SECONDS * 1000, account.expiresAt || Infinity),
   })
   cookie(ctx, token, SESSION_TTL_SECONDS)
   await recordAudit(undefined, { category: 'auth', eventType: 'login', ctx, username })
-  ctx.body = { code: 0, data: { username, role: account.role, projectKey: account.projectKey } }
+  ctx.body = { code: 0, data: { username, role: account.role, projectKeys: account.projectKeys } }
 }
 
 export async function logout(ctx) {
@@ -154,7 +168,7 @@ export async function currentSession(ctx) {
     ctx.body = { code: 401, message: '当前未登录' }
     return
   }
-  ctx.body = { code: 0, data: { username: session.username, role: session.role, projectKey: session.projectKey } }
+  ctx.body = { code: 0, data: { username: session.username, role: session.role, projectKeys: session.projectKeys } }
 }
 
 export function resetSessions() {

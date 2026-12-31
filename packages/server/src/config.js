@@ -11,6 +11,15 @@ const config = {
     username: process.env.ADMIN_USERNAME ?? '',
     password: process.env.ADMIN_PASSWORD ?? '',
   },
+  viewer: {
+    username: process.env.VIEWER_USERNAME ?? '',
+    password: process.env.VIEWER_PASSWORD ?? '',
+    projectKeys: (process.env.VIEWER_PROJECT_KEYS ?? '')
+      .split(',')
+      .map((key) => key.trim())
+      .filter(Boolean),
+    expiresAt: Date.parse(process.env.VIEWER_EXPIRES_AT ?? '') || 0,
+  },
   maxBodyBytes: Number(process.env.MAX_BODY_BYTES ?? 65536),
   reportRateLimit: Number(process.env.REPORT_RATE_LIMIT ?? 120),
   auditRetentionDays: Number(process.env.AUDIT_RETENTION_DAYS ?? 30),

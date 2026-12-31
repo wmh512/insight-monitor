@@ -5,7 +5,7 @@ import { currentUser } from '../stores/session'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { title: '管理员登录' } },
+    { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { title: '登录' } },
     {
       path: '/',
       component: () => import('../views/Layout.vue'),
