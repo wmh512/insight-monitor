@@ -18,7 +18,7 @@
 
 ![SDK Demo](docs/images/sdk-demo.png)
 
-> 这里只展示无需登录的登录页和 SDK Demo；错误列表、性能看板与审计页面需管理员授权访问，因此不在公开 README 中展示内部数据。
+> 这里只展示无需登录的登录页和 SDK Demo；错误列表与性能看板可登录后查看，审计页面仅管理员可用，因此不在公开 README 中展示内部数据。
 
 ## 这是什么
 
@@ -40,6 +40,7 @@ Insight Monitor 由三部分组成：
 - 按项目查询错误列表、错误详情、概览统计和性能数据；
 - 错误 issue 状态流转：标记已解决、重新打开和复发提醒；
 - 管理后台登录、退出、会话保持和操作审计；
+- 只读查看角色（viewer）按项目白名单访问，无任何写权限；
 - Server酱微信通知，同一指纹 24 小时冷却；
 - Nginx + PM2 + MySQL 部署，HTTPS 已启用。
 
@@ -99,7 +100,7 @@ cd packages/server
 cp .env.example .env
 ```
 
-至少需要配置 `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`DB_NAME`、`REPORT_TOKEN`、`ADMIN_USERNAME` 和 `ADMIN_PASSWORD`。`SCT_SENDKEY` 是可选的通知配置，本地调试可以留空。
+至少需要配置 `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`DB_NAME`、`REPORT_TOKEN`、`ADMIN_USERNAME` 和 `ADMIN_PASSWORD`。可选配置 `VIEWER_USERNAME`、`VIEWER_PASSWORD`、`VIEWER_PROJECT_KEYS` 与 `VIEWER_EXPIRES_AT` 可启用只读查看角色；`SCT_SENDKEY` 是可选的微信通知配置，本地调试可留空。
 
 启动服务端：
 
@@ -130,8 +131,8 @@ pnpm --filter @insight/admin dev
 测试构成：
 
 - SDK：48 项测试
-- 服务端：14 项测试
-- 合计：62 项自动化测试
+- 服务端：15 项测试
+- 合计：63 项自动化测试
 
 常用命令：
 
@@ -148,7 +149,7 @@ pnpm --filter @insight/admin build
 
 ## 项目边界
 
-- 面向个人站点和单管理员使用，不提供商业级 SLA 或企业级运维承诺；
+- 面向个人站点使用，管理权限为单管理员，另提供只读查看角色；不提供商业级 SLA 或企业级运维承诺；
 - 管理后台使用 HttpOnly 会话 Cookie，不使用 JWT；
 - 不使用 Redis；
 - 不包含 SourceMap 还原；

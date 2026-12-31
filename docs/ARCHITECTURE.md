@@ -52,7 +52,7 @@ SDK 用 TypeScript 编写，构建产物为浏览器可运行的 JavaScript，�
 
 | 模块 | 职责 |
 |---|---|
-| `views/LoginView.vue` | 管理员登录 |
+| `views/LoginView.vue` | 管理后台登录（admin / viewer） |
 | `views/ErrorList.vue` | 错误列表 |
 | `views/ErrorDetail.vue` | 错误详情 |
 | `views/Stats.vue` | 概览统计 |
@@ -76,7 +76,7 @@ SDK 用 TypeScript 编写，构建产物为浏览器可运行的 JavaScript，�
 
 ### 3.2 管理后台查询
 
-1. 管理员通过登录页提交账号和密码。
+1. 用户通过登录页提交账号和密码，服务端区分管理员与只读查看角色。
 2. 服务端校验成功后写入 HttpOnly 会话 Cookie。
 3. 管理后台携带会话请求错误、性能和审计接口。
 4. 服务端按 `projectKey` 过滤数据并返回结果。
@@ -101,4 +101,4 @@ SDK 用 TypeScript 编写，构建产物为浏览器可运行的 JavaScript，�
 - 审计日志不记录密码、Cookie、Session ID 或上报 token。
 - 当前版本不使用 Redis、JWT 或 SourceMap 还原。
 - 当前版本提供只读查看角色（viewer），仅能查看指定项目；不宣称完整多租户隔离。
-- 当前版本面向个人站点和单管理员使用，不提供商业级 SLA。
+- 当前版本面向个人站点使用，管理权限为单管理员，另提供只读查看角色；不提供商业级 SLA。

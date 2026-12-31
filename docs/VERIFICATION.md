@@ -9,7 +9,7 @@
 | `pnpm sdk:typecheck` | 通过 |
 | `pnpm sdk:build` | 通过，`insight.umd.js` gzip 3.72 kB |
 | `pnpm sdk:test` | 8 个测试文件，48 项测试全部通过 |
-| `pnpm --filter @insight/server test` | 14 项测试全部通过 |
+| `pnpm --filter @insight/server test` | 15 项测试全部通过 |
 | `pnpm --filter @insight/admin build` | 通过 |
 
 服务端测试通过 `packages/server/tests/test-setup.js` 强制关闭 Server酱通知，测试不会向微信发送真实消息，也不连接线上数据库。

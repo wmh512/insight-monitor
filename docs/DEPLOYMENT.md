@@ -71,7 +71,7 @@ scp -r packages\sdk\demo              root@IP:/opt/insight/packages/sdk/
 ```bash
 cd /opt/insight/packages/server
 npm install --registry=https://registry.npmmirror.com
-# 写 .env（heredoc）：PORT / REPORT_TOKEN / ADMIN_USERNAME / ADMIN_PASSWORD / MAX_BODY_BYTES / REPORT_RATE_LIMIT / CORS_ORIGINS / DB_* （注意 DB_USER=insight）
+# 写 .env（heredoc）：PORT / REPORT_TOKEN / ADMIN_USERNAME / ADMIN_PASSWORD / MAX_BODY_BYTES / REPORT_RATE_LIMIT / CORS_ORIGINS / DB_* / VIEWER_*（只读角色，可选） （注意 DB_USER=insight）
 # 管理账号必须独立设置，不复用 REPORT_TOKEN；缺任一项时管理查询接口默认拒绝访问。
 pm2 start src/index.js --name insight-api
 pm2 logs insight-api --lines 10 --nostream   # 看到"监控服务端已启动"即点火成功

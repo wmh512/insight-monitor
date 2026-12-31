@@ -1,7 +1,7 @@
 # PRD · Insight Monitor 前端监控与性能分析平台（早期规划）
 
 > **历史文档说明**
-> 本文档是项目早期的需求规划记录，包含后续未实施的功能设想（如 JWT、Redis、SourceMap 还原、viewer 只读账号等）。它只用于了解项目演进，不代表当前实现。当前功能与技术边界以根目录 `README.md` 和 `docs/ARCHITECTURE.md` 为准。
+> 本文档是项目早期的需求规划记录，其中 JWT、Redis、SourceMap 还原等设想后续未实施，viewer 只读账号已在主分支实现。它只用于了解项目演进，不代表当前实现。当前功能与技术边界以根目录 `README.md` 和 `docs/ARCHITECTURE.md` 为准。
 
 | | |
 |---|---|
