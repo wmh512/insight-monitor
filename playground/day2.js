@@ -15,12 +15,12 @@ console.log(typeof c) // boolean
 console.log(typeof d) // undefined
 
 // —— 第 2 题：模板字符串 ——
-const myName = '王钰赫'
+const myName = '王铭赫'
 const myAge = 22
-console.log(`我是${myName}，今年${myAge}岁`) // 我是王钰赫，今年22岁
+console.log(`我是${myName}，今年${myAge}岁`) // 我是王铭赫，今年22岁
 
 // —— 第 3 题：可选链 ?. ——
-const user = { name: '王钰赫' }
+const user = { name: '王铭赫' }
 console.log(user.address?.city) // undefined（注意：不报错）
 // 进阶体验：把下面这行的注释取消，会直接炸，对比体会 ?. 的价值
 // console.log(user.address.city)

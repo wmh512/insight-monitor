@@ -13,7 +13,7 @@ score = 90
 console.log(score)
 
 // —— 第 2 题：const（不可变的变量）——
-const name = '王钰赫'
+const name = '王铭赫'
 // TODO 2：打印 name
 console.log(name)
 
@@ -57,7 +57,7 @@ console.log(fruits.length)
 console.log(fruits[0])
 
 // —— 第 8 题：对象 ——
-const me = { name: '王钰赫', city: '北京' }
+const me = { name: '王铭赫', city: '北京' }
 // TODO 8：打印 me.name
 console.log(me.name)
 

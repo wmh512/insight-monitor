@@ -8,7 +8,7 @@
 ## 在线入口
 
 - SDK Demo（公开，无需登录）：https://wmh512zzj622.cn/sdk/demo/
-- 管理后台（需管理员授权访问）：https://wmh512zzj622.cn/login
+- 管理后台：https://wmh512zzj622.cn/login（管理员需授权；只读角色可查看指定项目）
 - 作品集接入展示：https://work.wmh512zzj622.cn/
 - 源码仓库：https://github.com/wmh512/insight-monitor
 
@@ -152,7 +152,7 @@ pnpm --filter @insight/admin build
 - 管理后台使用 HttpOnly 会话 Cookie，不使用 JWT；
 - 不使用 Redis；
 - 不包含 SourceMap 还原；
-- 不提供公开的只读演示账号；
+- 提供只读查看角色（viewer），仅可查看指定项目的数据，无任何写权限；
 - 项目 ID 用于区分项目数据，不宣传为完整多租户权限隔离；
 - 会话和限流均为单进程内存实现，服务重启后会失效；
 - SDK 只面向普通网页，不采集微信小程序数据；

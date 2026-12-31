@@ -183,7 +183,7 @@ curl -i "http://localhost:3000/api/auth/session"
 ## 个人作品集接入
 
 作品集已按现有 SDK 契约接入独立监控项目，详见 `PORTFOLIO_MONITORING.md`。
-旧虚构演示项目及早期只读演示方案已移除，不再作为部署步骤。
+早期演示项目及只读演示方案已移除，不再作为部署步骤。
 - `today_errors` 类型已修复（`CAST(... AS UNSIGNED)`，2026-10-25 发版）
 - **CI/CD 边界**：已配置 GitHub Actions 执行 lint、类型检查、SDK 构建与测试、服务端测试和后台构建；发布仍采用手动 tar 部署与 PM2 重启，避免把“有 CI”写成已经自动部署。
 
