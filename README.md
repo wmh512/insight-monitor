@@ -1,4 +1,5 @@
 # Insight Monitor · 前端错误与性能监控平台
+[![CI](https://github.com/wmh512/insight-monitor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wmh512/insight-monitor/actions/workflows/ci.yml)
 
 > 面向个人站点和小型 Web 项目的轻量前端监控实践项目：浏览器 SDK 采集错误与性能指标，Koa 服务端接收和查询数据，Vue 3 管理后台展示结果，并支持 Server酱微信异常通知。
 
